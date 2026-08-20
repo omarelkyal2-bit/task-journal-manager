@@ -298,3 +298,14 @@ footer .footer-name {
 .danger-btn:hover {
     background-color: #dc2626;
 }
+input, button, textarea {
+    font-family: inherit;
+    appearance: none;
+    -webkit-appearance: none;
+}
+#authContainer {
+    font-size: 0.95rem;
+    color: #f8fafc;
+    background-size: auto;
+    background-color: #0f172a;
+}

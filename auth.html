@@ -1,0 +1,160 @@
+<!DOCTYPE html>
+<html lang="en" dir="ltr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Login / Register - Secure Task & Journal Manager</title>
+    <!-- Favicon -->
+    <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><rect width='100' height='100' rx='26' fill='%23000000'/><path d='M50 28C40 25 28 27 20 31V72C28 68 40 66 50 70C60 66 72 68 80 72V31C72 27 60 25 50 28Z' fill='%23ffffff'/><line x1='50' y1='28' x2='50' y2='70' stroke='%23000000' stroke-width='4'/></svg>">
+    <!-- الـ CSS العام بتاعك -->
+    <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+
+    <div class="app-container" style="max-width: 450px; margin-top: 5vh;">
+        
+        <header style="text-align: center; margin-bottom: 2rem;">
+            <h1 id="formTitle">Welcome Back</h1>
+            <p id="formSubtitle">Sign in to your custom space.</p>
+        </header>
+
+        <main>
+            <section class="card">
+                <div class="input-group" style="flex-direction: column; gap: 1rem;">
+                    <input type="text" id="userInput" placeholder="Enter your username..." style="width: 100%; padding: 0.8rem; border-radius: 8px; border: 1px solid rgba(255,255,255,0.1); background: rgba(0,0,0,0.2); color: #fff;">
+                    <input type="password" id="passwordInput" placeholder="Enter your password..." style="width: 100%; padding: 0.8rem; border-radius: 8px; border: 1px solid rgba(255,255,255,0.1); background: rgba(0,0,0,0.2); color: #fff;">
+                    
+                    <button id="authActionBtn" style="width: 100%; padding: 0.8rem; background: #38bdf8; color: #000; font-weight: bold; border: none; border-radius: 8px; cursor: pointer; margin-top: 0.5rem;">Login</button>
+                </div>
+
+                <!-- رسالة الخطأ أو النجاح -->
+                <p id="authMessage" style="text-align: center; margin-top: 1rem; font-size: 0.9rem; color: #ef4444;"></p>
+
+                <!-- زر التبديل بين Login و Register -->
+                <div style="text-align: center; margin-top: 1.5rem;">
+                    <p style="color: #94a3b8; font-size: 0.9rem;">
+                        <span id="toggleText">Don't have an account?</span> 
+                        <button id="switchModeBtn" style="background: none; border: none; color: #38bdf8; cursor: pointer; font-weight: bold; text-decoration: underline; padding: 0; margin-left: 5px;">Register</button>
+                    </p>
+                </div>
+            </section>
+        </main>
+        
+        <div style="text-align: center; margin-top: 1.5rem;">
+            <a href="index.html" style="color: #94a3b8; font-size: 0.85rem; text-decoration: none;">← Back to Home</a>
+        </div>
+    </div>
+
+    <!-- مكتبة وسكربتات السوبابيس -->
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+    <script src="js/supabase-config.js"></script>
+    
+    <script>
+        let isLoginMode = true;
+
+        const formTitle = document.getElementById('formTitle');
+        const formSubtitle = document.getElementById('formSubtitle');
+        const userInput = document.getElementById('userInput');
+        const passwordInput = document.getElementById('passwordInput');
+        const authActionBtn = document.getElementById('authActionBtn');
+        const switchModeBtn = document.getElementById('switchModeBtn');
+        const toggleText = document.getElementById('toggleText');
+        const authMessage = document.getElementById('authMessage');
+
+        // التبديل بين تسجيل الدخول وإنشاء حساب
+        switchModeBtn.addEventListener('click', () => {
+            isLoginMode = !isLoginMode;
+            if (isLoginMode) {
+                formTitle.textContent = "Welcome Back";
+                formSubtitle.textContent = "Sign in to your custom space.";
+                authActionBtn.textContent = "Login";
+                toggleText.textContent = "Don't have an account?";
+                switchModeBtn.textContent = "Register";
+            } else {
+                formTitle.textContent = "Create Account";
+                formSubtitle.textContent = "Sign up with a custom username & password.";
+                authActionBtn.textContent = "Register";
+                toggleText.textContent = "Already have an account?";
+                switchModeBtn.textContent = "Login";
+            }
+            authMessage.textContent = "";
+        });
+
+        // تنفيذ عملية الدخول أو التسجيل اليدوي
+        authActionBtn.addEventListener('click', async () => {
+            const username = userInput.value.trim();
+            const password = passwordInput.value.trim();
+
+            if (!username || !password) {
+                authMessage.style.color = "#ef4444";
+                authMessage.textContent = "Please fill in all fields.";
+                return;
+            }
+
+            authActionBtn.disabled = true;
+            authMessage.textContent = "Processing...";
+
+            if (isLoginMode) {
+                // تسجيل الدخول بالبحث في جدول users
+                const { data, error } = await supabaseClient
+                    .from('users')
+                    .select('*')
+                    .eq('username', username)
+                    .eq('password', password)
+                    .single();
+
+                if (error || !data) {
+                    authMessage.style.color = "#ef4444";
+                    authMessage.textContent = "Invalid username or password!";
+                    authActionBtn.disabled = false;
+                } else {
+                    authMessage.style.color = "#38bdf8";
+                    authMessage.textContent = "Login successful! Redirecting...";
+                    
+                    // حفظ الجلسة في المتصفح محلياً
+                    localStorage.setItem('currentUser', JSON.stringify(data));
+
+                    setTimeout(() => {
+                        window.location.href = 'index.html';
+                    }, 1000);
+                }
+            } else {
+                // إنشاء حساب جديد في جدول users
+                const { data: existingUser } = await supabaseClient
+                    .from('users')
+                    .select('username')
+                    .eq('username', username)
+                    .single();
+
+                if (existingUser) {
+                    authMessage.style.color = "#ef4444";
+                    authMessage.textContent = "Username already taken. Choose another.";
+                    authActionBtn.disabled = false;
+                    return;
+                }
+
+                const { error } = await supabaseClient
+                    .from('users')
+                    .insert([{ username: username, password: password }]);
+
+                if (error) {
+                    authMessage.style.color = "#ef4444";
+                    authMessage.textContent = "Error: " + error.message;
+                    authActionBtn.disabled = false;
+                } else {
+                    authMessage.style.color = "#38bdf8";
+                    authMessage.textContent = "Account created successfully! Please login.";
+                    authActionBtn.disabled = false;
+                    
+                    isLoginMode = true;
+                    formTitle.textContent = "Welcome Back";
+                    formSubtitle.textContent = "Sign in to your custom space.";
+                    authActionBtn.textContent = "Login";
+                    switchModeBtn.textContent = "Register";
+                    toggleText.textContent = "Don't have an account?";
+                }
+            }
+        });
+    </script>
+</body>
+</html>

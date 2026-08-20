@@ -1,3 +1,37 @@
+let currentUser = null;
+
+// ==================== 0. AUTHENTICATION CHECK ====================
+function checkAuth() {
+    const savedUser = localStorage.getItem('currentUser');
+    
+    if (!savedUser) {
+        // لو مفيش يوزر مسجل، حوّله فوراً لصفحة اللوجن
+        window.location.href = 'auth.html';
+        return;
+    }
+
+    currentUser = JSON.parse(savedUser);
+
+    // عرض بيانات المستخدم وزرار الـ Logout بشكل هادي ونظيف
+    const authContainer = document.getElementById('authContainer');
+    if (authContainer) {
+        authContainer.innerHTML = `
+            <span style="color: #38bdf8; font-size: 0.9rem; margin-right: 15px;">👤 @${currentUser.username}</span>
+            <button id="logoutBtn" style="background: transparent; border: 1px solid rgba(239, 68, 68, 0.4); color: #ef4444; padding: 0.3rem 0.8rem; font-size: 0.8rem; border-radius: 6px; cursor: pointer;">Logout</button>
+        `;
+
+        document.getElementById('logoutBtn').addEventListener('click', () => {
+            localStorage.removeItem('currentUser');
+            window.location.href = 'auth.html';
+        });
+    }
+
+    // بعد التأكد من تسجيل الدخول، ابدأ حمل البيانات الخاصة باليوزر ده بس
+    fetchTasks();
+    fetchNotes();
+}
+
+
 // ==================== 1. TASKS LOGIC ====================
 const taskInput = document.getElementById('taskInput');
 const addTaskBtn = document.getElementById('addTaskBtn');
@@ -9,9 +43,13 @@ const confirmDeleteBtn = document.getElementById('confirmDeleteBtn');
 const cancelDeleteBtn = document.getElementById('cancelDeleteBtn');
 
 async function fetchTasks() {
+    if (!currentUser) return;
+
+    // جلب التاسكات الخاصة باليوزر الحالي فقط
     const { data, error } = await supabaseClient
         .from('tasks')
         .select('*')
+        .eq('user_id', currentUser.id)
         .order('id', { ascending: false });
 
     if (error) {
@@ -22,7 +60,6 @@ async function fetchTasks() {
     taskList.innerHTML = '';
     if (!data) return;
 
-    // استبعاد التاسكات المحذوفة من الواجهة الرئيسية
     const activeTasks = data.filter(task => task.status !== 'deleted');
 
     activeTasks.forEach(task => {
@@ -77,7 +114,7 @@ async function fetchTasks() {
             };
         };
 
-        // Delete Single Task (Soft Delete - تحويل الحالة لـ deleted)
+        // Delete Single Task
         const deleteBtn = document.createElement('button');
         deleteBtn.className = 'action-btn delete-btn';
         deleteBtn.textContent = 'Delete';
@@ -99,14 +136,14 @@ async function fetchTasks() {
     });
 }
 
-// Add New Task
+// Add New Task (مربوط باليوزر الحالي)
 addTaskBtn.addEventListener('click', async () => {
     const taskText = taskInput.value.trim();
-    if (taskText === "") return;
+    if (taskText === "" || !currentUser) return;
 
     const { error } = await supabaseClient
         .from('tasks')
-        .insert([{ title: taskText, status: 'pending' }]);
+        .insert([{ title: taskText, status: 'pending', user_id: currentUser.id }]);
 
     if (error) {
         console.error("Error inserting task:", error);
@@ -125,11 +162,11 @@ cancelDeleteBtn.addEventListener('click', () => {
     confirmModal.style.display = 'none';
 });
 
-// مسح الكل يحول كل التاسكات النشطة إلى deleted
 confirmDeleteBtn.addEventListener('click', async () => {
     const { data } = await supabaseClient
         .from('tasks')
         .select('id')
+        .eq('user_id', currentUser.id)
         .neq('status', 'deleted');
 
     if (data && data.length > 0) {
@@ -156,9 +193,13 @@ const confirmNotesDeleteBtn = document.getElementById('confirmNotesDeleteBtn');
 const cancelNotesDeleteBtn = document.getElementById('cancelNotesDeleteBtn');
 
 async function fetchNotes() {
+    if (!currentUser) return;
+
+    // جلب النوتات الخاصة باليوزر الحالي فقط
     const { data, error } = await supabaseClient
         .from('notes')
         .select('*')
+        .eq('user_id', currentUser.id)
         .order('id', { ascending: false });
 
     if (error) {
@@ -169,7 +210,6 @@ async function fetchNotes() {
     journalList.innerHTML = '';
     if (!data) return;
 
-    // استبعاد النوتات المحذوفة من الواجهة الرئيسية
     const activeNotes = data.filter(note => note.status !== 'deleted');
 
     activeNotes.forEach(note => {
@@ -210,7 +250,7 @@ async function fetchNotes() {
             };
         };
 
-        // Delete Single Note (Soft Delete)
+        // Delete Single Note
         const deleteNoteBtn = document.createElement('button');
         deleteNoteBtn.className = 'action-btn delete-btn';
         deleteNoteBtn.textContent = 'Delete';
@@ -231,14 +271,14 @@ async function fetchNotes() {
     });
 }
 
-// Save New Note
+// Save New Note (مربوط باليوزر الحالي)
 addJournalBtn.addEventListener('click', async () => {
     const noteText = journalInput.value.trim();
-    if (noteText === "") return;
+    if (noteText === "" || !currentUser) return;
 
     const { error } = await supabaseClient
         .from('notes')
-        .insert([{ content: noteText, status: 'active' }]);
+        .insert([{ content: noteText, status: 'active', user_id: currentUser.id }]);
 
     if (error) {
         console.error("Error inserting note:", error);
@@ -257,11 +297,11 @@ cancelNotesDeleteBtn.addEventListener('click', () => {
     confirmNotesModal.style.display = 'none';
 });
 
-// مسح كل النوتات النشطة
 confirmNotesDeleteBtn.addEventListener('click', async () => {
     const { data } = await supabaseClient
         .from('notes')
         .select('id')
+        .eq('user_id', currentUser.id)
         .neq('status', 'deleted');
 
     if (data && data.length > 0) {
@@ -276,6 +316,5 @@ confirmNotesDeleteBtn.addEventListener('click', async () => {
     confirmNotesModal.style.display = 'none';
 });
 
-// Initial Fetch on Page Load
-fetchTasks();
-fetchNotes();
+// تشغيل فحص الأمان عند تحميل الصفحة الرئيسية
+checkAuth();

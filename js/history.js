@@ -1,8 +1,18 @@
 // ==========================================
-// ملف إدارة الهيستوري والأرشيف (History.js)
+// ملف إدارة الهيستوري والأرشيف (History.js) - معدل وآمن
 // ==========================================
 
+let currentUser = null;
+
 document.addEventListener("DOMContentLoaded", () => {
+    // 1. التحقق من تسجيل الدخول أولاً
+    const savedUser = localStorage.getItem('currentUser');
+    if (!savedUser) {
+        window.location.href = 'auth.html';
+        return;
+    }
+    currentUser = JSON.parse(savedUser);
+
     if (document.getElementById('taskHistoryList')) {
         loadTaskHistory();
     }
@@ -12,14 +22,17 @@ document.addEventListener("DOMContentLoaded", () => {
     }
 });
 
-// جلب وتنسيق تاريخ التاسكات (بما فيها المحذوفة)
+// جلب وتنسيق تاريخ التاسكات (المخصصة للمستخدم الحالي فقط)
 async function loadTaskHistory() {
+    if (!currentUser) return;
+    
     const listEl = document.getElementById('taskHistoryList');
     if (!listEl) return;
 
     const { data, error } = await supabaseClient
         .from('tasks')
         .select('*')
+        .eq('user_id', currentUser.id) // <--- التكة الأمنية الأساسية
         .order('id', { ascending: false });
 
     if (error) {
@@ -78,14 +91,17 @@ async function loadTaskHistory() {
     });
 }
 
-// جلب وتنسيق تاريخ المذكرات (بما فيها المحذوفة)
+// جلب وتنسيق تاريخ المذكرات (المخصصة للمستخدم الحالي فقط)
 async function loadNotesHistory() {
+    if (!currentUser) return;
+
     const listEl = document.getElementById('notesHistoryList');
     if (!listEl) return;
 
     const { data, error } = await supabaseClient
         .from('notes')
         .select('*')
+        .eq('user_id', currentUser.id) // <--- التكة الأمنية الأساسية
         .order('id', { ascending: false });
 
     if (error) {
