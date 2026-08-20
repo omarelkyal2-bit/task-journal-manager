@@ -1,0 +1,27 @@
+<!DOCTYPE html>
+<html lang="en" dir="ltr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Notes History - Secure Task & Journal Manager</title>
+    <link rel="stylesheet" href="css/style.css"> 
+</head>
+<body>
+    <div class="container">
+        <h1>Notes History Archive</h1>
+        <p style="color: #94a3b8; margin-bottom: 1rem;">All your recorded notes from the database.</p>
+        <a href="index.html" class="action-btn" style="display: inline-block; margin-bottom: 1.5rem; text-decoration: none; text-align: center;">← Back to Dashboard</a>
+        
+        <div class="card">
+            <ul id="notesHistoryList" class="task-list">
+                <!-- الهيستوري سيتم تحميله وتعبئته تلقائياً هنا -->
+            </ul>
+        </div>
+    </div>
+
+    <!-- ملفات الجافاسكريبت بالترتيب الصحيح -->
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+    <script src="js/supabase-config.js"></script>
+    <script src="js/history.js"></script>
+</body>
+</html>
